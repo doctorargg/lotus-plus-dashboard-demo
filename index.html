@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lotus Plus — Personal Health Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --lotus-green: #2d8a4e;
+    --lotus-green-light: #3aad62;
+    --lotus-green-dark: #1e6b38;
+    --lotus-gold: #c5a84a;
+    --bg: #f5f7fa;
+    --bg-card: #ffffff;
+    --bg-header: linear-gradient(135deg, #1e6b38 0%, #2d8a4e 50%, #3aad62 100%);
+    --text: #1a1a2e;
+    --text-secondary: #555;
+    --text-muted: #888;
+    --border: #e0e4ea;
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --shadow-hover: 0 4px 20px rgba(0,0,0,0.1);
+    --red: #e74c3c;
+    --amber: #f39c12;
+    --green: #27ae60;
+    --blue: #3498db;
+    --purple: #8e44ad;
+    --teal: #1abc9c;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1117;
+    --bg-card: #1a1d27;
+    --bg-header: linear-gradient(135deg, #0d3b1f 0%, #1a5c35 50%, #237a47 100%);
+    --text: #e8eaf0;
+    --text-secondary: #a0a4b0;
+    --text-muted: #666;
+    --border: #2a2d3a;
+    --shadow: 0 2px 12px rgba(0,0,0,0.3);
+    --shadow-hover: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: var(--bg-header); color: #fff;
+    padding: 28px 32px 24px; position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: ''; position: absolute; top: -40%; right: -10%; width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; position: relative; z-index: 1; }
+  .header-brand { display: flex; align-items: center; gap: 14px; }
+  .logo-mark {
+    width: 52px; height: 52px; background: rgba(255,255,255,0.15);
+    border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1);
+  }
+  .brand-text h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .tier-badge {
+    display: inline-block; background: linear-gradient(135deg, #c5a84a, #dbc06e);
+    color: #1a1a2e; font-size: 10px; font-weight: 800; padding: 3px 12px;
+    border-radius: 20px; letter-spacing: 1.2px; text-transform: uppercase;
+    margin-left: 8px; vertical-align: middle;
+  }
+  .brand-text .subtitle { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+  .header-controls { display: flex; gap: 10px; align-items: center; }
+  .btn-header {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; padding: 8px 16px; border-radius: 10px; cursor: pointer;
+    font-size: 13px; backdrop-filter: blur(8px); transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-header:hover { background: rgba(255,255,255,0.22); transform: translateY(-1px); }
+  .patient-bar {
+    margin-top: 22px; display: flex; justify-content: space-between;
+    align-items: flex-end; flex-wrap: wrap; gap: 12px; position: relative; z-index: 1;
+  }
+  .patient-info h2 { font-size: 30px; font-weight: 300; letter-spacing: -0.5px; }
+  .patient-info h2 strong { font-weight: 700; }
+  .patient-meta { display: flex; gap: 20px; font-size: 13px; opacity: 0.85; margin-top: 6px; flex-wrap: wrap; }
+  .patient-meta span { display: flex; align-items: center; gap: 5px; }
+  .last-visit { font-size: 12px; opacity: 0.7; text-align: right; line-height: 1.7; }
+
+  .dashboard { max-width: 1360px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  /* ===== SCORE CARDS ROW ===== */
+  .score-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .score-card {
+    background: var(--bg-card); border-radius: 16px; padding: 18px 20px;
+    box-shadow: var(--shadow); border: 1px solid var(--border);
+    text-align: center; position: relative; overflow: hidden;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .score-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+  .score-card .label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); font-weight: 700; }
+  .score-card .value { font-size: 34px; font-weight: 800; margin: 4px 0 2px; line-height: 1.1; }
+  .score-card .detail { font-size: 11px; color: var(--text-secondary); }
+  .score-card .trend { font-size: 11px; font-weight: 600; margin-top: 4px; }
+  .trend-up { color: var(--green); }
+  .trend-down { color: var(--red); }
+  .trend-stable { color: var(--blue); }
+  .score-card .accent-stripe {
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+
+  /* ===== SECTIONS ===== */
+  .section { margin-bottom: 24px; }
+  .section-title {
+    font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px; letter-spacing: -0.2px;
+  }
+  .section-title .icon { font-size: 18px; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--bg-card); border-radius: 16px; padding: 20px 24px;
+    box-shadow: var(--shadow); border: 1px solid var(--border);
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: var(--shadow-hover); }
+  .card h3 {
+    font-size: 13px; font-weight: 700; margin-bottom: 14px; color: var(--text);
+    display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+  .badge-green { background: #e8f8ef; color: #1e7a42; }
+  .badge-amber { background: #fef5e0; color: #b8860b; }
+  .badge-red { background: #fdeaea; color: #c0392b; }
+  .badge-blue { background: #e8f0fe; color: #2563eb; }
+  [data-theme="dark"] .badge-green { background: #1a3a25; color: #4ade80; }
+  [data-theme="dark"] .badge-amber { background: #3a2e1a; color: #fbbf24; }
+  [data-theme="dark"] .badge-red { background: #3a1a1a; color: #f87171; }
+  [data-theme="dark"] .badge-blue { background: #1a2540; color: #60a5fa; }
+
+  .chart-container { position: relative; height: 220px; }
+
+  /* ===== TABLES ===== */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--border); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); }
+  .data-table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(45,138,78,0.03); }
+  [data-theme="dark"] .data-table tr:hover td { background: rgba(45,138,78,0.06); }
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
+  .dot-green { background: var(--green); }
+  .dot-amber { background: var(--amber); }
+  .dot-red { background: var(--red); }
+  .dot-blue { background: var(--blue); }
+  .dot-teal { background: var(--teal); }
+
+  /* ===== ADHERENCE BARS ===== */
+  .adherence-bar { display: flex; gap: 1.5px; }
+  .adherence-day { width: 7px; height: 18px; border-radius: 2px; }
+  .adh-taken { background: var(--green); }
+  .adh-missed { background: var(--red); opacity: 0.8; }
+  .adh-partial { background: var(--amber); }
+
+  /* ===== RISK RINGS ===== */
+  .ring-wrap { display: flex; flex-direction: column; align-items: center; }
+  .ring-svg { width: 100px; height: 100px; transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: var(--border); stroke-width: 8; }
+  .ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+  .ring-label { font-size: 11px; color: var(--text-muted); margin-top: 6px; text-align: center; }
+  .ring-value { font-size: 26px; font-weight: 800; margin-top: 4px; }
+  .ring-sub { font-size: 11px; color: var(--text-secondary); }
+  .ring-trend { font-size: 10px; font-weight: 600; margin-top: 2px; }
+
+  /* ===== GOALS ===== */
+  .goal-item { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: center; }
+  .goal-item:last-child { border-bottom: none; }
+  .goal-icon { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; }
+  .goal-text { font-size: 13px; flex: 1; }
+  .goal-status { font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+  /* ===== SCREENINGS ===== */
+  .screening-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .screening-row:last-child { border-bottom: none; }
+  .screening-name { font-weight: 600; }
+  .screening-date { color: var(--text-muted); font-size: 12px; }
+
+  /* ===== NEXT STEPS ===== */
+  .next-step { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .next-step:last-child { border-bottom: none; }
+  .step-icon {
+    width: 34px; height: 34px; border-radius: 10px; display: flex;
+    align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+  }
+  .step-icon.p-high { background: #fdeaea; }
+  .step-icon.p-med { background: #fef5e0; }
+  .step-icon.p-low { background: #e8f8ef; }
+  [data-theme="dark"] .step-icon.p-high { background: #3a1a1a; }
+  [data-theme="dark"] .step-icon.p-med { background: #3a2e1a; }
+  [data-theme="dark"] .step-icon.p-low { background: #1a3a25; }
+  .step-text .step-title { font-weight: 600; font-size: 13px; }
+  .step-text .step-detail { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .step-text .step-due { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  /* ===== LIFESTYLE ===== */
+  .lifestyle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+  .ls-item { text-align: center; padding: 14px 8px; border-radius: 12px; background: var(--bg); }
+  [data-theme="dark"] .ls-item { background: rgba(255,255,255,0.03); }
+  .ls-icon { font-size: 24px; margin-bottom: 4px; }
+  .ls-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 600; }
+  .ls-val { font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  /* ===== BODY COMP ===== */
+  .bc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; text-align: center; margin-bottom: 14px; }
+  .bc-val { font-size: 22px; font-weight: 700; }
+  .bc-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+  .bc-sub { font-size: 10px; font-weight: 600; }
+
+  /* ===== FOOTER ===== */
+  .footer {
+    text-align: center; padding: 24px 20px; font-size: 11px; color: var(--text-muted);
+    border-top: 1px solid var(--border); margin-top: 40px;
+  }
+  .footer .phi-notice { color: var(--red); font-weight: 700; margin-bottom: 8px; font-size: 12px; }
+
+  /* ===== PRINT ===== */
+  @media print {
+    body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .header { break-after: avoid; }
+    .card, .score-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc !important; }
+    .btn-header { display: none !important; }
+    .footer .phi-notice { color: #c0392b !important; }
+  }
+  @media (max-width: 640px) {
+    .header { padding: 20px 16px; }
+    .patient-info h2 { font-size: 22px; }
+    .dashboard { padding: 16px 12px 40px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .score-row { grid-template-columns: repeat(2, 1fr); }
+    .score-card .value { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== PASSWORD GATE ===== -->
+<div id="auth-overlay" style="
+  position:fixed; top:0; left:0; width:100%; height:100%; z-index:99999;
+  background:rgba(15,17,23,0.97); display:flex; align-items:center; justify-content:center;
+  backdrop-filter:blur(12px);
+">
+  <div style="
+    background:#1a1d27; border:1px solid #2a2d3a; border-radius:20px;
+    padding:48px 40px; text-align:center; max-width:380px; width:90%;
+    box-shadow:0 8px 40px rgba(0,0,0,0.5);
+  ">
+    <div style="font-size:48px; margin-bottom:12px;">🪷</div>
+    <h2 style="color:#e8eaf0; font-size:20px; font-weight:700; margin-bottom:4px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+      Lotus Direct Care
+    </h2>
+    <div style="
+      display:inline-block; background:linear-gradient(135deg,#c5a84a,#dbc06e);
+      color:#1a1a2e; font-size:10px; font-weight:800; padding:3px 12px;
+      border-radius:20px; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:20px;
+    ">Plus</div>
+    <p style="color:#a0a4b0; font-size:13px; margin-bottom:24px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+      Enter your access code to view the<br>Patient Health Dashboard demo
+    </p>
+    <input id="auth-input" type="password" placeholder="Access code" autocomplete="off" style="
+      width:100%; padding:14px 18px; border-radius:12px; border:1px solid #2a2d3a;
+      background:#0f1117; color:#e8eaf0; font-size:16px; text-align:center;
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+      outline:none; letter-spacing:4px;
+    " onfocus="this.style.borderColor='#2d8a4e'" onblur="this.style.borderColor='#2a2d3a'">
+    <button id="auth-btn" onclick="checkAuth()" style="
+      width:100%; padding:14px; margin-top:14px; border-radius:12px; border:none;
+      background:linear-gradient(135deg,#1e6b38,#2d8a4e,#3aad62); color:#fff;
+      font-size:15px; font-weight:700; cursor:pointer; transition:all 0.2s;
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    " onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 16px rgba(45,138,78,0.4)'"
+       onmouseout="this.style.transform='none';this.style.boxShadow='none'">
+      Enter Dashboard
+    </button>
+    <p id="auth-error" style="color:#e74c3c; font-size:12px; margin-top:12px; display:none;">
+      Incorrect access code. Please try again.
+    </p>
+  </div>
+</div>
+<script>
+(function(){
+  if(sessionStorage.getItem('ldc-dash-auth')==='ok'){
+    document.getElementById('auth-overlay').style.display='none';
+  }
+  document.getElementById('auth-input').addEventListener('keydown',function(e){
+    if(e.key==='Enter')checkAuth();
+    document.getElementById('auth-error').style.display='none';
+  });
+})();
+function checkAuth(){
+  if(document.getElementById('auth-input').value==='1234'){
+    sessionStorage.setItem('ldc-dash-auth','ok');
+    document.getElementById('auth-overlay').style.display='none';
+  } else {
+    document.getElementById('auth-error').style.display='block';
+    document.getElementById('auth-input').value='';
+    document.getElementById('auth-input').focus();
+  }
+}
+</script>
+
+<!-- ===== HEADER ===== -->
+<div style="background:#f39c12;color:#000;text-align:center;padding:10px;font-weight:700;font-size:14px;position:sticky;top:0;z-index:9999;">⚠️ DEMO — FICTIONAL PATIENT DATA — NOT A REAL MEDICAL RECORD ⚠️</div>
+<div class="header">
+  <div class="header-top">
+    <div class="header-brand">
+      <div class="logo-mark">🪷</div>
+      <div class="brand-text">
+        <h1>Lotus Direct Care <span class="tier-badge">Plus</span></h1>
+        <div class="subtitle">Personal Health Dashboard</div>
+      </div>
+    </div>
+    <div class="header-controls">
+      <button class="btn-header" onclick="window.print()">🖨️ Print</button>
+      <button class="btn-header" id="themeBtn" onclick="toggleTheme()">🌙 Dark Mode</button>
+    </div>
+  </div>
+  <div class="patient-bar">
+    <div class="patient-info">
+      <h2><strong>Tom</strong> Testington</h2>
+      <div class="patient-meta">
+        <span>👤 Male, 57 y/o</span>
+        <span>📅 Age: 57</span>
+        <span>🆔 MRN: LDC-DEMO-057</span>
+        <span>🏷️ Lotus Plus Member</span>
+      </div>
+    </div>
+    <div class="last-visit">
+      Last visit: April 15, 2026<br>
+      Next scheduled: July 2026<br>
+      PCP: Dr. Aaron Rosenberg, MD
+    </div>
+  </div>
+</div>
+
+<div class="dashboard">
+
+  <!-- ===== SNAPSHOT SCORE CARDS ===== -->
+  <div class="score-row">
+    <div class="score-card">
+      <div class="accent-stripe" style="background:var(--lotus-green)"></div>
+      <div class="label">Metabolic Score</div>
+      <div class="value" style="color:var(--lotus-green)">72</div>
+      <div class="detail">out of 100</div>
+      <div class="trend trend-up">+18 pts from baseline</div>
+    </div>
+    <div class="score-card">
+      <div class="accent-stripe" style="background:var(--teal)"></div>
+      <div class="label">Biological Age</div>
+      <div class="value" style="color:var(--teal)">54</div>
+      <div class="detail">chronological: 57</div>
+      <div class="trend trend-up">3 years younger</div>
+    </div>
+    <div class="score-card">
+      <div class="accent-stripe" style="background:var(--blue)"></div>
+      <div class="label">Lifestyle Score</div>
+      <div class="value" style="color:var(--blue)">78</div>
+      <div class="detail">out of 100</div>
+      <div class="trend trend-up">+16 from baseline</div>
+    </div>
+    <div class="score-card">
+      <div class="accent-stripe" style="background:var(--amber)"></div>
+      <div class="label">A1c</div>
+      <div class="value" style="color:var(--amber)">6.4<span style="font-size:16px">%</span></div>
+      <div class="detail">Goal: &lt;6.5%</div>
+      <div class="trend trend-up">-1.8% from 8.2%</div>
+    </div>
+    <div class="score-card">
+      <div class="accent-stripe" style="background:var(--green)"></div>
+      <div class="label">Blood Pressure</div>
+      <div class="value" style="color:var(--green);font-size:28px">128/78</div>
+      <div class="detail">Controlled</div>
+      <div class="trend trend-up">-20/14 from baseline</div>
+    </div>
+    <div class="score-card">
+      <div class="accent-stripe" style="background:var(--purple)"></div>
+      <div class="label">BMI</div>
+      <div class="value" style="color:var(--purple)">30.9</div>
+      <div class="detail">-17 lbs lost</div>
+      <div class="trend trend-up">From 33.6 baseline</div>
+    </div>
+    <div class="score-card">
+      <div class="accent-stripe" style="background:var(--red)"></div>
+      <div class="label">Active Rx</div>
+      <div class="value" style="color:var(--text)">7</div>
+      <div class="detail">medications</div>
+      <div class="trend trend-stable">stable regimen</div>
+    </div>
+  </div>
+
+  <!-- ===== LAB TRENDS ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🧪</span> Lab Trends — 18 Month Journey</div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Hemoglobin A1c <span class="badge badge-green">Goal Achieved</span></h3>
+        <div class="chart-container"><canvas id="chartA1c"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Lipid Panel <span class="badge badge-green">At Goal</span></h3>
+        <div class="chart-container"><canvas id="chartLipids"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Fasting Glucose <span class="badge badge-green">Improving</span></h3>
+        <div class="chart-container"><canvas id="chartGlucose"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Inflammation &amp; Organ Function <span class="badge badge-green">Normal</span></h3>
+        <div class="chart-container"><canvas id="chartInflamm"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VITAL TRENDS ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">💓</span> Vital Sign Trends</div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Blood Pressure <span class="badge badge-green">Controlled</span></h3>
+        <div class="chart-container"><canvas id="chartBP"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Weight &amp; BMI <span class="badge badge-amber">Near Goal</span></h3>
+        <div class="chart-container"><canvas id="chartWeight"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BODY COMPOSITION ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🏋️</span> Body Composition (SECA Analyzer)</div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Latest Scan — April 15, 2026</h3>
+        <div class="bc-grid">
+          <div>
+            <div class="bc-val" style="color:var(--blue)">198</div>
+            <div class="bc-label">Weight (lbs)</div>
+            <div class="bc-sub trend-up">-17 lbs</div>
+          </div>
+          <div>
+            <div class="bc-val" style="color:var(--teal)">128</div>
+            <div class="bc-label">Muscle Mass (lbs)</div>
+            <div class="bc-sub trend-stable">preserved</div>
+          </div>
+          <div>
+            <div class="bc-val" style="color:var(--amber)">28.4<span style="font-size:14px">%</span></div>
+            <div class="bc-label">Body Fat %</div>
+            <div class="bc-sub trend-up">improving</div>
+          </div>
+          <div>
+            <div class="bc-val" style="color:var(--purple)">30.9</div>
+            <div class="bc-label">BMI</div>
+            <div class="bc-sub trend-up">-2.7</div>
+          </div>
+          <div>
+            <div class="bc-val" style="color:var(--red)">11</div>
+            <div class="bc-label">Visceral Fat</div>
+            <div class="bc-sub trend-up">decreasing</div>
+          </div>
+          <div>
+            <div class="bc-val" style="color:var(--green)">5.8°</div>
+            <div class="bc-label">Phase Angle</div>
+            <div class="bc-sub trend-up">healthy range</div>
+          </div>
+        </div>
+        <div class="chart-container" style="height:180px"><canvas id="chartBodyComp"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Weight Composition</h3>
+        <div class="chart-container"><canvas id="chartBodyPie"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RISK ASSESSMENT ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">📊</span> Risk Assessment &amp; Longevity</div>
+    <div class="grid-3">
+      <div class="card" style="text-align:center">
+        <h3 style="justify-content:center">10-Year ASCVD Risk</h3>
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 120 120">
+            <circle class="ring-track" cx="60" cy="60" r="50"/>
+            <circle class="ring-fill" cx="60" cy="60" r="50" stroke="var(--amber)"
+              stroke-dasharray="314" stroke-dashoffset="275"/>
+          </svg>
+          <div class="ring-value" style="color:var(--amber)">12.4%</div>
+          <div class="ring-sub">Intermediate risk</div>
+          <div class="ring-trend trend-up">Was 18.6% — down 33%</div>
+        </div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h3 style="justify-content:center">Metabolic Health</h3>
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 120 120">
+            <circle class="ring-track" cx="60" cy="60" r="50"/>
+            <circle class="ring-fill" cx="60" cy="60" r="50" stroke="var(--green)"
+              stroke-dasharray="314" stroke-dashoffset="88"/>
+          </svg>
+          <div class="ring-value" style="color:var(--green)">72 / 100</div>
+          <div class="ring-sub">Good — improving</div>
+          <div class="ring-trend trend-up">Was 54 — up 33%</div>
+        </div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h3 style="justify-content:center">Biological Age</h3>
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 120 120">
+            <circle class="ring-track" cx="60" cy="60" r="50"/>
+            <circle class="ring-fill" cx="60" cy="60" r="50" stroke="var(--teal)"
+              stroke-dasharray="314" stroke-dashoffset="17"/>
+          </svg>
+          <div class="ring-value" style="color:var(--teal)">54 yrs</div>
+          <div class="ring-sub">3 years younger than actual</div>
+          <div class="ring-trend trend-up">Gap widening (improving)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MEDICATIONS & PROBLEMS ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">💊</span> Medications &amp; Active Problems</div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Medications — Adherence (30 Days)</h3>
+        <table class="data-table">
+          <thead><tr><th>Medication</th><th>Dose / Sig</th><th>For</th><th>Adherence</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Lisinopril</td>
+              <td>20mg daily</td><td>HTN</td>
+              <td><strong style="color:var(--green)">96%</strong> <div class="adherence-bar" id="adh-0"></div></td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Amlodipine</td>
+              <td>5mg daily</td><td>HTN</td>
+              <td><strong style="color:var(--green)">94%</strong> <div class="adherence-bar" id="adh-1"></div></td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Metformin ER</td>
+              <td>1000mg BID</td><td>T2DM</td>
+              <td><strong style="color:var(--green)">92%</strong> <div class="adherence-bar" id="adh-2"></div></td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Empagliflozin</td>
+              <td>10mg daily</td><td>T2DM/CV</td>
+              <td><strong style="color:var(--green)">95%</strong> <div class="adherence-bar" id="adh-3"></div></td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-amber"></span>Atorvastatin</td>
+              <td>40mg QHS</td><td>Lipids</td>
+              <td><strong style="color:var(--amber)">84%</strong> <div class="adherence-bar" id="adh-4"></div></td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Sertraline</td>
+              <td>100mg daily</td><td>Depression</td>
+              <td><strong style="color:var(--green)">97%</strong> <div class="adherence-bar" id="adh-5"></div></td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-blue"></span>Trazodone</td>
+              <td>50mg QHS PRN</td><td>Insomnia</td>
+              <td><span style="color:var(--text-muted)">PRN</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Problem List</h3>
+        <table class="data-table">
+          <thead><tr><th>Condition</th><th>Status</th><th>Since</th><th>Trend</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Hypertension (I10)</td>
+              <td><span class="badge badge-green">Controlled</span></td>
+              <td>2018</td><td class="trend-up">Improving</td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-amber"></span>Type 2 Diabetes (E11.9)</td>
+              <td><span class="badge badge-amber">Active</span></td>
+              <td>2020</td><td class="trend-up">A1c at goal</td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Hyperlipidemia (E78.5)</td>
+              <td><span class="badge badge-green">At Goal</span></td>
+              <td>2019</td><td class="trend-up">LDL 72</td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Depression (F32.1)</td>
+              <td><span class="badge badge-green">Managed</span></td>
+              <td>2023</td><td class="trend-stable">Stable</td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-amber"></span>Chronic Low Back Pain (M54.5)</td>
+              <td><span class="badge badge-amber">Active</span></td>
+              <td>2017</td><td class="trend-stable">Managed</td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-amber"></span>Obesity, BMI 30.9 (E66.9)</td>
+              <td><span class="badge badge-amber">Losing</span></td>
+              <td>2018</td><td class="trend-up">-17 lbs</td>
+            </tr>
+            <tr>
+              <td><span class="status-dot dot-green"></span>Insomnia (G47.00)</td>
+              <td><span class="badge badge-green">Managed</span></td>
+              <td>2024</td><td class="trend-up">6.5 hrs avg</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px">Allergies</div>
+          <div style="font-size:13px"><span class="status-dot dot-red"></span><strong>Penicillin</strong> — Urticaria (moderate) &nbsp;&nbsp; <span class="status-dot dot-amber"></span><strong>NSAIDs</strong> — Gastric upset (mild)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LIFESTYLE & SCREENINGS ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🧘</span> Lifestyle &amp; Preventive Screenings</div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Lifestyle Snapshot</h3>
+        <div class="lifestyle-grid">
+          <div class="ls-item">
+            <div class="ls-icon">🚭</div>
+            <div class="ls-label">Tobacco</div>
+            <div class="ls-val">Former (quit 2020)</div>
+          </div>
+          <div class="ls-item">
+            <div class="ls-icon">🍷</div>
+            <div class="ls-label">Alcohol</div>
+            <div class="ls-val">1-2 drinks/wk</div>
+          </div>
+          <div class="ls-item">
+            <div class="ls-icon">🏃</div>
+            <div class="ls-label">Exercise</div>
+            <div class="ls-val">Walk 4x + Strength 2x/wk</div>
+          </div>
+          <div class="ls-item">
+            <div class="ls-icon">🥗</div>
+            <div class="ls-label">Diet</div>
+            <div class="ls-val">Low-carb Mediterranean</div>
+          </div>
+          <div class="ls-item">
+            <div class="ls-icon">😴</div>
+            <div class="ls-label">Sleep</div>
+            <div class="ls-val">6.5 hrs avg</div>
+          </div>
+          <div class="ls-item">
+            <div class="ls-icon">🧠</div>
+            <div class="ls-label">Stress</div>
+            <div class="ls-val">4 / 10</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Preventive Screenings</h3>
+        <div class="screening-row">
+          <div><span class="status-dot dot-green"></span><span class="screening-name">Colonoscopy</span></div>
+          <div class="screening-date">Done Jun 2023 — next 2033</div>
+        </div>
+        <div class="screening-row">
+          <div><span class="status-dot dot-green"></span><span class="screening-name">Lipid Panel</span></div>
+          <div class="screening-date">Done Apr 2026 — next Oct 2026</div>
+        </div>
+        <div class="screening-row">
+          <div><span class="status-dot dot-red"></span><span class="screening-name">DEXA Scan</span></div>
+          <div class="screening-date" style="color:var(--red);font-weight:600">Overdue — recommended</div>
+        </div>
+        <div class="screening-row">
+          <div><span class="status-dot dot-green"></span><span class="screening-name">PHQ-9 (Depression)</span></div>
+          <div class="screening-date">Done Feb 2026 — next May 2026</div>
+        </div>
+        <div class="screening-row">
+          <div><span class="status-dot dot-green"></span><span class="screening-name">Diabetic Eye Exam</span></div>
+          <div class="screening-date">Done Oct 2025 — next Oct 2026</div>
+        </div>
+        <div class="screening-row">
+          <div><span class="status-dot dot-green"></span><span class="screening-name">Diabetic Foot Exam</span></div>
+          <div class="screening-date">Done Apr 2026 — next Apr 2027</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ACTIVE GOALS ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🎯</span> Active Health Goals</div>
+    <div class="card">
+      <div class="goal-item">
+        <div class="goal-icon">🏆</div>
+        <div class="goal-text"><strong>A1c &lt; 6.5%</strong> — Tight glycemic control without hypoglycemia</div>
+        <div class="goal-status" style="color:var(--green)">ACHIEVED (6.4%)</div>
+      </div>
+      <div class="goal-item">
+        <div class="goal-icon">🎯</div>
+        <div class="goal-text"><strong>LDL &lt; 70 mg/dL</strong> — Cardiovascular risk reduction</div>
+        <div class="goal-status" style="color:var(--green)">ACHIEVED (72 — near goal)</div>
+      </div>
+      <div class="goal-item">
+        <div class="goal-icon">⚖️</div>
+        <div class="goal-text"><strong>BMI &lt; 30</strong> — Exit obesity classification</div>
+        <div class="goal-status" style="color:var(--amber)">CLOSE (30.9 — 2 lbs away)</div>
+      </div>
+      <div class="goal-item">
+        <div class="goal-icon">💪</div>
+        <div class="goal-text"><strong>Resistance training 3x/week</strong> — Increase from current 2x/week</div>
+        <div class="goal-status" style="color:var(--amber)">IN PROGRESS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== NEXT STEPS ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🚀</span> Recommended Next Steps</div>
+    <div class="card">
+      <div class="next-step">
+        <div class="step-icon p-high">🔬</div>
+        <div class="step-text">
+          <div class="step-title">Repeat A1c + CMP + Lipid Panel</div>
+          <div class="step-detail">6-month lab cycle. Fasting required. Verify sustained glycemic control and monitor renal function on Empagliflozin.</div>
+          <div class="step-due">📅 Due: October 2026</div>
+        </div>
+      </div>
+      <div class="next-step">
+        <div class="step-icon p-high">🦴</div>
+        <div class="step-text">
+          <div class="step-title">Schedule DEXA Scan</div>
+          <div class="step-detail">Overdue screening. Important for bone density baseline given weight loss and age.</div>
+          <div class="step-due">📅 Schedule ASAP</div>
+        </div>
+      </div>
+      <div class="next-step">
+        <div class="step-icon p-med">⚖️</div>
+        <div class="step-text">
+          <div class="step-title">Weight Loss Push — Final 2 lbs to BMI &lt;30</div>
+          <div class="step-detail">Consider GLP-1 agonist if plateau persists. Discuss at next quarterly visit.</div>
+          <div class="step-due">📅 Discuss July 2026</div>
+        </div>
+      </div>
+      <div class="next-step">
+        <div class="step-icon p-med">🧠</div>
+        <div class="step-text">
+          <div class="step-title">PHQ-9 Screening</div>
+          <div class="step-detail">Routine depression screening due. Sertraline stable at 100mg.</div>
+          <div class="step-due">📅 Due: May 2026</div>
+        </div>
+      </div>
+      <div class="next-step">
+        <div class="step-icon p-low">💪</div>
+        <div class="step-text">
+          <div class="step-title">Add 3rd Resistance Training Session</div>
+          <div class="step-detail">Preserve muscle mass during weight loss. Critical for metabolic health and longevity.</div>
+          <div class="step-due">📅 Ongoing lifestyle goal</div>
+        </div>
+      </div>
+      <div class="next-step">
+        <div class="step-icon p-low">😴</div>
+        <div class="step-text">
+          <div class="step-title">Sleep Optimization</div>
+          <div class="step-detail">Current avg 6.5 hrs — goal 7+ hrs. Sleep hygiene review; consider CBT-i if needed.</div>
+          <div class="step-due">📅 Ongoing lifestyle goal</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RECENT VISITS ===== -->
+  <div class="section">
+    <div class="section-title"><span class="icon">📋</span> Recent Visit Summary</div>
+    <div class="card">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Type</th><th>Summary</th></tr></thead>
+        <tbody>
+          <tr>
+            <td style="white-space:nowrap;font-weight:600">Apr 15, 2026</td>
+            <td>DPC Quarterly FU</td>
+            <td>Chronic disease management; medication titration continuing; patient motivated. A1c hit target.</td>
+          </tr>
+          <tr>
+            <td style="white-space:nowrap;font-weight:600">Feb 10, 2026</td>
+            <td>DPC Quarterly FU</td>
+            <td>A1c improving; started weight reduction plan; considering GLP-1 if progress plateaus.</td>
+          </tr>
+          <tr>
+            <td style="white-space:nowrap;font-weight:600">Nov 14, 2025</td>
+            <td>DPC Quarterly FU</td>
+            <td>First lipid panel with LDL under 100; continuing current regimen; patient reports feeling "best in years."</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== FOOTER ===== -->
+<div class="footer">
+  <div class="phi-notice">⚠️ DEMO — This dashboard uses entirely fictional data for demonstration purposes. No real patient information is displayed.</div>
+  <div>Lotus Direct Care &mdash; Personal Health Dashboard v1.0 &mdash; Powered by <strong>Lotus Plus</strong>&trade;<br>
+  Generated: April 23, 2026 &bull; For patient use only &bull; Contact Dr. Rosenberg with questions<br>
+  <span style="opacity:0.5">lotusdirectcare.com &bull; Mequon, WI</span></div>
+</div>
+
+<script>
+/* ===== THEME ===== */
+function toggleTheme() {
+  const h = document.documentElement, b = document.getElementById('themeBtn');
+  if (h.dataset.theme === 'light') { h.dataset.theme = 'dark'; b.textContent = '☀️ Light Mode'; }
+  else { h.dataset.theme = 'light'; b.textContent = '🌙 Dark Mode'; }
+  Object.values(Chart.instances).forEach(c => c.update());
+}
+
+/* ===== CHART SETUP ===== */
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
+
+const dates4 = ['Oct 2024','Apr 2025','Nov 2025','Apr 2026'];
+const dates7 = ['Oct 24','Jan 25','Apr 25','Aug 25','Nov 25','Feb 26','Apr 26'];
+
+function gc() { return getComputedStyle(document.documentElement).getPropertyValue('--border').trim(); }
+function tc() { return getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim(); }
+
+const baseOpts = {
+  responsive: true, maintainAspectRatio: false,
+  interaction: { intersect: false, mode: 'index' },
+  plugins: { legend: { position: 'top', labels: { padding: 12, font: { size: 11 } } },
+    tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 10, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 11 } } },
+  scales: {
+    x: { grid: { display: false }, ticks: { color: tc, font: { size: 10 } } },
+    y: { grid: { color: gc }, ticks: { color: tc, font: { size: 10 } } }
+  }
+};
+
+function ds(label, data, color, opts={}) {
+  return { label, data, borderColor: color, backgroundColor: color+'18', borderWidth: 2.5, tension: 0.35,
+    pointRadius: 5, pointBackgroundColor: color, pointBorderColor: '#fff', pointBorderWidth: 2,
+    fill: opts.fill || false, ...opts };
+}
+function goalLine(label, val, n) {
+  return { label, data: Array(n).fill(val), borderColor: '#27ae60', borderDash: [6,4], borderWidth: 1.5, pointRadius: 0, fill: false };
+}
+
+/* A1c */
+new Chart(document.getElementById('chartA1c'), {
+  type: 'line',
+  data: { labels: dates4, datasets: [
+    ds('A1c (%)', [8.2, 7.4, 6.9, 6.4], '#e67e22', {fill:true}),
+    goalLine('Goal (<6.5%)', 6.5, 4),
+    { label: 'Normal (<5.7%)', data: [5.7,5.7,5.7,5.7], borderColor: '#95a5a6', borderDash: [3,3], borderWidth: 1, pointRadius: 0, fill: false }
+  ] },
+  options: { ...baseOpts, scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, min: 5.0, max: 9.0,
+    title: { display: true, text: '%', font: { size: 10 } } } } }
+});
+
+/* Lipids */
+new Chart(document.getElementById('chartLipids'), {
+  type: 'line',
+  data: { labels: dates4, datasets: [
+    ds('Total Chol', [225,192,170,152], '#e74c3c'),
+    ds('LDL', [142,108,88,72], '#e67e22'),
+    ds('HDL', [38,41,44,48], '#3498db'),
+    ds('Triglycerides', [210,178,145,118], '#9b59b6'),
+    goalLine('LDL Goal (<70)', 70, 4)
+  ] },
+  options: { ...baseOpts, scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, min: 0, max: 250,
+    title: { display: true, text: 'mg/dL', font: { size: 10 } } } } }
+});
+
+/* Glucose */
+new Chart(document.getElementById('chartGlucose'), {
+  type: 'line',
+  data: { labels: dates4, datasets: [
+    ds('Fasting Glucose', [168,142,118,104], '#8e44ad', {fill:true}),
+    goalLine('Normal (<100)', 100, 4),
+    { label: 'Diabetic (>126)', data: [126,126,126,126], borderColor: '#e74c3c', borderDash: [6,4], borderWidth: 1.5, pointRadius: 0, fill: false }
+  ] },
+  options: { ...baseOpts, scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, min: 80, max: 180,
+    title: { display: true, text: 'mg/dL', font: { size: 10 } } } } }
+});
+
+/* Inflammation & Organ Function */
+new Chart(document.getElementById('chartInflamm'), {
+  type: 'bar',
+  data: {
+    labels: dates4,
+    datasets: [
+      { label: 'CRP (mg/L)', data: [3.1,2.2,1.4,0.9], backgroundColor: '#e74c3c88', borderColor: '#e74c3c', borderWidth: 1, borderRadius: 4 },
+      { label: 'ALT (U/L)', data: [42,35,28,22], backgroundColor: '#3498db88', borderColor: '#3498db', borderWidth: 1, borderRadius: 4 },
+      { label: 'Vitamin D (ng/mL)', data: [22,34,38,42], backgroundColor: '#f39c1288', borderColor: '#f39c12', borderWidth: 1, borderRadius: 4 }
+    ]
+  },
+  options: { ...baseOpts, plugins: { ...baseOpts.plugins }, scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y } } }
+});
+
+/* Blood Pressure */
+new Chart(document.getElementById('chartBP'), {
+  type: 'line',
+  data: { labels: dates7, datasets: [
+    ds('Systolic', [148,142,138,134,132,130,128], '#e74c3c', {fill:true, backgroundColor:'#e74c3c10'}),
+    ds('Diastolic', [92,88,86,84,82,80,78], '#3498db', {fill:true, backgroundColor:'#3498db10'}),
+    goalLine('Sys Goal (<130)', 130, 7),
+    { label: 'Dia Goal (<80)', data: Array(7).fill(80), borderColor: '#27ae6080', borderDash: [4,4], borderWidth: 1, pointRadius: 0, fill: false }
+  ] },
+  options: { ...baseOpts, scales: { ...baseOpts.scales, y: { ...baseOpts.scales.y, min: 60, max: 160,
+    title: { display: true, text: 'mmHg', font: { size: 10 } } } } }
+});
+
+/* Weight & BMI */
+new Chart(document.getElementById('chartWeight'), {
+  type: 'line',
+  data: { labels: dates7, datasets: [
+    { ...ds('Weight (lbs)', [215,212,208,205,203,200,198], '#e67e22'), yAxisID: 'y' },
+    { ...ds('BMI', [33.6,33.1,32.5,32.0,31.7,31.3,30.9], '#8e44ad', {borderDash:[4,3]}), yAxisID: 'y1' },
+    { label: 'BMI 30 (Obesity threshold)', data: Array(7).fill(30), borderColor: '#e74c3c', borderDash: [6,4], borderWidth: 1.5, pointRadius: 0, fill: false, yAxisID: 'y1' }
+  ] },
+  options: {
+    ...baseOpts,
+    scales: {
+      x: baseOpts.scales.x,
+      y: { type:'linear', position:'left', min:190, max:220, grid:{color:gc}, ticks:{color:tc, font:{size:10}}, title:{display:true, text:'lbs', font:{size:10}} },
+      y1: { type:'linear', position:'right', min:29, max:35, grid:{display:false}, ticks:{color:tc, font:{size:10}}, title:{display:true, text:'BMI', font:{size:10}} }
+    }
+  }
+});
+
+/* Body Composition - Weight breakdown bar */
+new Chart(document.getElementById('chartBodyComp'), {
+  type: 'bar',
+  data: {
+    labels: ['Current'],
+    datasets: [
+      { label: 'Muscle Mass', data: [128], backgroundColor: '#3498db', borderRadius: 4, barPercentage: 0.5 },
+      { label: 'Fat Mass', data: [56.3], backgroundColor: '#e67e22', borderRadius: 4, barPercentage: 0.5 },
+      { label: 'Other (bone, water)', data: [13.7], backgroundColor: '#95a5a6', borderRadius: 4, barPercentage: 0.5 }
+    ]
+  },
+  options: {
+    ...baseOpts, indexAxis: 'y',
+    scales: {
+      x: { stacked: true, grid: { display: false }, title: { display: true, text: 'lbs', font: { size: 10 } }, ticks: { color: tc } },
+      y: { stacked: true, display: false }
+    },
+    plugins: { ...baseOpts.plugins, legend: { position: 'bottom' } }
+  }
+});
+
+/* Body Composition Doughnut */
+new Chart(document.getElementById('chartBodyPie'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Muscle Mass (128 lbs)', 'Fat Mass (56.3 lbs)', 'Bone & Water (13.7 lbs)'],
+    datasets: [{
+      data: [128, 56.3, 13.7],
+      backgroundColor: ['#3498db', '#e67e22', '#95a5a6'],
+      borderWidth: 3, borderColor: 'var(--bg-card)', hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '60%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, font: { size: 12 } } },
+      tooltip: { callbacks: { label: ctx => {
+        const pct = (ctx.parsed / 198 * 100).toFixed(1);
+        return `${ctx.label}: ${pct}% of body weight`;
+      }}}
+    }
+  }
+});
+
+/* ===== ADHERENCE BARS ===== */
+function renderAdh(id, rate) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  // Seed-based pseudo-random for consistency
+  let seed = rate * 1000 + id.charCodeAt(id.length-1);
+  function rng() { seed = (seed * 16807 + 0) % 2147483647; return seed / 2147483647; }
+  for (let i = 0; i < 30; i++) {
+    const d = document.createElement('div');
+    d.className = 'adherence-day';
+    const r = rng();
+    if (r < rate) d.classList.add('adh-taken');
+    else if (r < rate + 0.04) d.classList.add('adh-partial');
+    else d.classList.add('adh-missed');
+    el.appendChild(d);
+  }
+}
+renderAdh('adh-0', 0.96);
+renderAdh('adh-1', 0.94);
+renderAdh('adh-2', 0.92);
+renderAdh('adh-3', 0.95);
+renderAdh('adh-4', 0.84);
+renderAdh('adh-5', 0.97);
+</script>
+</body>
+</html>
